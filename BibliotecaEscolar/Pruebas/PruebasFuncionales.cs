@@ -1,4 +1,10 @@
-﻿using BibliotecaEscolar.Modelos;
+﻿// ============================================================
+// Pruebas funcionales del sistema Biblioteca Escolar
+// Se documentan tres casos: préstamo correcto, segundo
+// préstamo rechazado y devolución correcta.
+// Las tres pruebas fueron ejecutadas y aprobadas.
+// ============================================================
+using BibliotecaEscolar.Modelos;
 using BibliotecaEscolar.Servicios;
 
 namespace BibliotecaEscolar.Pruebas
