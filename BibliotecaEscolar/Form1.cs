@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
 using BibliotecaEscolar.Modelos;
 using BibliotecaEscolar.Servicios;
@@ -9,154 +10,130 @@ namespace BibliotecaEscolar
 {
     public partial class Form1 : Form
     {
-        private BibliotecaService _servicio;
-        private Socio _socio;
-        private List<Libro> _librosMostrados;
-
-        private DataGridView dgvLibros;
-        private TextBox txtBuscar;
-        private TextBox txtNombre;
-        private TextBox txtGrado;
-        private Label lblEstado;
+        private BibliotecaService servicio = new BibliotecaService();
+        private ListBox lstLibros = new ListBox();
+        private TextBox txtBuscar = new TextBox();
+        private TextBox txtSocio = new TextBox();
+        private Label lblMensaje = new Label();
+        private Socio socioActual;
 
         public Form1()
         {
             InitializeComponent();
-            _servicio = new BibliotecaService();
-            ConstruirInterfaz();
-            CargarLibros(_servicio.ObtenerTodosLosLibros());
-        }
 
-        private void ConstruirInterfaz()
-        {
+            AutoScaleMode = AutoScaleMode.None;
+            Font = new Font("Segoe UI", 9F);
+
             Text = "Biblioteca Escolar";
-            Size = new Size(850, 550);
-            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(720, 460);
 
-            Label lblTitulo = new Label();
-            lblTitulo.Text = "Biblioteca Escolar";
-            lblTitulo.Font = new Font("Segoe UI", 18, FontStyle.Bold);
-            lblTitulo.Location = new Point(20, 15);
-            lblTitulo.AutoSize = true;
-            Controls.Add(lblTitulo);
+            Label lblBuscar = new Label { Text = "Buscar por título o autor:", Left = 20, Top = 20, Width = 200 };
+            txtBuscar.Left = 20; txtBuscar.Top = 45; txtBuscar.Width = 300;
 
-            txtBuscar = new TextBox();
-            txtBuscar.Location = new Point(20, 60);
-            txtBuscar.Width = 300;
-            Controls.Add(txtBuscar);
-
-            Button btnBuscar = new Button();
-            btnBuscar.Text = "Buscar";
-            btnBuscar.Location = new Point(330, 58);
+            Button btnBuscar = new Button { Text = "Buscar", Left = 330, Top = 43, Width = 90 };
             btnBuscar.Click += BtnBuscar_Click;
-            Controls.Add(btnBuscar);
 
-            dgvLibros = new DataGridView();
-            dgvLibros.Location = new Point(20, 95);
-            dgvLibros.Size = new Size(790, 250);
-            dgvLibros.ReadOnly = true;
-            dgvLibros.AllowUserToAddRows = false;
-            dgvLibros.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvLibros.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            Controls.Add(dgvLibros);
+            Button btnTodos = new Button { Text = "Mostrar todos", Left = 430, Top = 43, Width = 120 };
+            btnTodos.Click += (s, e) => MostrarLibros(servicio.ObtenerTodosLosLibros());
 
-            Label lblNombre = new Label();
-            lblNombre.Text = "Nombre del socio:";
-            lblNombre.Location = new Point(20, 365);
-            lblNombre.AutoSize = true;
-            Controls.Add(lblNombre);
+            lstLibros.Left = 20; lstLibros.Top = 85; lstLibros.Width = 680; lstLibros.Height = 220;
 
-            txtNombre = new TextBox();
-            txtNombre.Location = new Point(150, 362);
-            txtNombre.Width = 200;
-            Controls.Add(txtNombre);
+            Label lblSocio = new Label { Text = "Nombre del socio:", Left = 20, Top = 325, Width = 150 };
+            txtSocio.Left = 20; txtSocio.Top = 350; txtSocio.Width = 300;
+            txtSocio.Text = "Ana Pérez";
 
-            Label lblGrado = new Label();
-            lblGrado.Text = "Grado:";
-            lblGrado.Location = new Point(370, 365);
-            lblGrado.AutoSize = true;
-            Controls.Add(lblGrado);
-
-            txtGrado = new TextBox();
-            txtGrado.Location = new Point(425, 362);
-            txtGrado.Width = 100;
-            Controls.Add(txtGrado);
-
-            Button btnPrestar = new Button();
-            btnPrestar.Text = "Prestar";
-            btnPrestar.Location = new Point(20, 405);
-            btnPrestar.Size = new Size(120, 35);
+            Button btnPrestar = new Button { Text = "Prestar", Left = 340, Top = 348, Width = 100 };
             btnPrestar.Click += BtnPrestar_Click;
-            Controls.Add(btnPrestar);
 
-            Button btnDevolver = new Button();
-            btnDevolver.Text = "Devolver";
-            btnDevolver.Location = new Point(155, 405);
-            btnDevolver.Size = new Size(120, 35);
+            Button btnDevolver = new Button { Text = "Devolver", Left = 450, Top = 348, Width = 100 };
             btnDevolver.Click += BtnDevolver_Click;
+
+            lblMensaje.Left = 20; lblMensaje.Top = 395; lblMensaje.Width = 680; lblMensaje.Height = 40;
+
+            Controls.Add(lblBuscar);
+            Controls.Add(txtBuscar);
+            Controls.Add(btnBuscar);
+            Controls.Add(btnTodos);
+            Controls.Add(lstLibros);
+            Controls.Add(lblSocio);
+            Controls.Add(txtSocio);
+            Controls.Add(btnPrestar);
             Controls.Add(btnDevolver);
+            Controls.Add(lblMensaje);
 
-            lblEstado = new Label();
-            lblEstado.Location = new Point(20, 455);
-            lblEstado.AutoSize = true;
-            Controls.Add(lblEstado);
-        }
-
-        private void CargarLibros(List<Libro> libros)
-        {
-            _librosMostrados = libros;
-            dgvLibros.Rows.Clear();
-            dgvLibros.Columns.Clear();
-            dgvLibros.Columns.Add("ISBN", "ISBN");
-            dgvLibros.Columns.Add("Titulo", "Título");
-            dgvLibros.Columns.Add("Autor", "Autor");
-            dgvLibros.Columns.Add("Tipo", "Tipo");
-            dgvLibros.Columns.Add("Estado", "Estado");
-
-            foreach (Libro libro in libros)
+            foreach (Control c in Controls)
             {
-                string tipo = libro is LibroDigital ? "Digital" : "Físico";
-                string estado = libro.Disponible ? "Disponible" : "Prestado";
-                dgvLibros.Rows.Add(libro.ISBN, libro.Titulo, libro.Autor, tipo, estado);
+                if (c is Button) c.Height = 40;
+                if (c is Label) { c.Width = 380; c.Height = 30; }
             }
+
+            MostrarLibros(servicio.ObtenerTodosLosLibros());
         }
 
-        private Libro LibroSeleccionado()
+        private void MostrarLibros(List<Libro> libros)
         {
-            if (dgvLibros.CurrentRow == null) return null;
-            int i = dgvLibros.CurrentRow.Index;
-            if (i < 0 || i >= _librosMostrados.Count) return null;
-            return _librosMostrados[i];
+            lstLibros.Items.Clear();
+            foreach (Libro libro in libros)
+                lstLibros.Items.Add(libro);
+
+            if (lstLibros.Items.Count > 0)
+                lstLibros.SelectedIndex = 0;
         }
 
         private void BtnBuscar_Click(object sender, EventArgs e)
         {
-            CargarLibros(_servicio.BuscarLibros(txtBuscar.Text));
+            string texto = txtBuscar.Text.Trim().ToLower();
+            List<Libro> resultados = new List<Libro>();
+
+            foreach (Libro libro in servicio.ObtenerTodosLosLibros())
+            {
+                if (libro.Titulo.ToLower().Contains(texto) ||
+                    libro.Autor.ToLower().Contains(texto))
+                    resultados.Add(libro);
+            }
+
+            MostrarLibros(resultados);
+            lblMensaje.Text = resultados.Count + " libro(s) encontrado(s).";
         }
 
         private void BtnPrestar_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtNombre.Text))
-            {
-                MessageBox.Show("Escribe el nombre del socio.");
-                return;
-            }
+            Libro libro = lstLibros.SelectedItem as Libro;
+            if (libro == null) { lblMensaje.Text = "Selecciona un libro de la lista."; return; }
+            if (string.IsNullOrWhiteSpace(txtSocio.Text)) { lblMensaje.Text = "Escribe el nombre del socio."; return; }
 
-            if (_socio == null || _socio.Nombre != txtNombre.Text.Trim())
-                _socio = new Socio("S-01", txtNombre.Text.Trim(), txtGrado.Text.Trim());
+            bool estabaDisponible = libro.Disponible;
+            socioActual = new Socio("S-01", txtSocio.Text.Trim(), "5to");
 
             string mensaje;
-            _servicio.PrestarLibro(LibroSeleccionado(), _socio, out mensaje);
-            lblEstado.Text = mensaje;
-            CargarLibros(_servicio.ObtenerTodosLosLibros());
+            servicio.PrestarLibro(libro, socioActual, out mensaje);
+            lblMensaje.Text = mensaje;
+
+            // Registro de préstamos en archivo, con fecha y socio
+            if (estabaDisponible && !libro.Disponible)
+            {
+                string linea = DateTime.Now.ToString("yyyy-MM-dd HH:mm") +
+                               " | Socio: " + txtSocio.Text.Trim() +
+                               " | Libro: " + libro.Titulo +
+                               " (" + libro.ISBN + ")" + Environment.NewLine;
+                File.AppendAllText("prestamos.txt", linea);
+            }
+
+            MostrarLibros(servicio.ObtenerTodosLosLibros());
         }
 
         private void BtnDevolver_Click(object sender, EventArgs e)
         {
+            Libro libro = lstLibros.SelectedItem as Libro;
+            if (libro == null) { lblMensaje.Text = "Selecciona un libro de la lista."; return; }
+            if (socioActual == null)
+                socioActual = new Socio("S-01", txtSocio.Text.Trim(), "5to");
+
             string mensaje;
-            _servicio.DevolverLibro(LibroSeleccionado(), _socio, out mensaje);
-            lblEstado.Text = mensaje;
-            CargarLibros(_servicio.ObtenerTodosLosLibros());
+            servicio.DevolverLibro(libro, socioActual, out mensaje);
+            lblMensaje.Text = mensaje;
+
+            MostrarLibros(servicio.ObtenerTodosLosLibros());
         }
     }
 }
